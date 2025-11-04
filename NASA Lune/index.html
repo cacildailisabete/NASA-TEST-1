@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Test NASA – Survivre sur la Lune • Classement + Score</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121a33; --muted:#8fa3c8; --text:#e9f0ff; --accent:#6ea8fe; --good:#30d158; --bad:#ff453a; --warn:#ffd60a;
+      --card:#0f1630; --shadow:0 8px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 600px at 10% -10%, #1a2550, transparent),
+                       radial-gradient(800px 500px at 120% 10%, #152040, transparent),
+                       var(--bg);color:var(--text);font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji","Segoe UI Emoji"}
+    header{padding:24px 16px 8px;max-width:1100px;margin:0 auto}
+    h1{font-size:clamp(22px,3.2vw,34px);margin:0 0 8px}
+    p.lead{color:var(--muted);margin:0 0 16px}
+    .app{max-width:1100px;margin:0 auto;padding:16px}
+    .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    @media (max-width:980px){.grid{grid-template-columns:1fr}}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+          border:1px solid rgba(255,255,255,.08);border-radius:18px;box-shadow:var(--shadow);}
+    .card .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .card .hd h2{font-size:18px;margin:0}
+    .card .bd{padding:12px 12px 16px}
+
+    .hint{color:var(--muted);font-size:14px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    button, .ghost{appearance:none;border:none;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer;transition:.2s;}
+    button.primary{background:var(--accent);color:#04122b} 
+    button.soft{background:#1d274a;color:var(--text);}
+    button.warn{background:#2a2a06;color:#fff;border:1px solid #665c00}
+    button.toggle{background:#0e1940;color:#cfe0ff;border:1px solid rgba(255,255,255,.12)}
+    button.active{outline:2px solid var(--accent)}
+    button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+
+    /* Drag list */
+    ol#items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+    .row{display:flex;gap:10px;align-items:stretch;background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden}
+    .grab{user-select:none;display:grid;place-items:center;width:44px;background:#1a2346;color:#c9d6ff;font-weight:700;cursor:grab}
+    .grab:active{cursor:grabbing}
+    .label{padding:10px 12px;flex:1}
+    .rank-badge{display:grid;place-items:center;min-width:52px;background:#233064;color:#b9c8ff;font-weight:700}
+
+    .drop-indicator{height:8px;border-radius:6px;background:transparent;transition:.15s}
+    .drop-indicator.active{background:var(--accent)}
+
+    /* Select mode */
+    #selectMode{display:none}
+    #selectMode table{width:100%;border-collapse:collapse}
+    #selectMode th, #selectMode td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}
+    select.rank{width:84px;padding:8px;border-radius:10px;background:#0f1a3d;color:var(--text);border:1px solid rgba(255,255,255,.18)}
+
+    .score{display:grid;gap:8px}
+    .score .big{font-size:34px;font-weight:800}
+    .score .ok{color:var(--good)}
+    .score .mid{color:var(--warn)}
+    .score .ko{color:var(--bad)}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}
+    th{color:#b6c4f5;font-weight:700}
+    td.diff.bad{color:var(--bad);font-weight:700}
+    td.diff.good{color:var(--good);font-weight:700}
+
+    .foot-note{color:var(--muted);font-size:13px}
+    .pill{display:inline-block;padding:2px 8px;border:1px solid rgba(255,255,255,.15);border-radius:999px;color:#cbd6ff}
+    .flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .hide{display:none !important}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Test NASA – « Survivre sur la Lune »</h1>
+    <p class="lead">Deux modes de saisie : <strong>Glisser‑déposer</strong> ou <strong>Menus déroulants</strong>. Calculez ensuite automatiquement le <em>score</em> et le <em>pourcentage</em> de concordance avec le classement « expert » de la NASA.</p>
+  </header>
+
+  <div class="app grid">
+
+    <!-- Classement -->
+    <section class="card" aria-labelledby="list-h">
+      <div class="hd">
+        <h2 id="list-h">Votre classement</h2>
+        <div class="toolbar">
+          <button class="toggle active" id="tab-drag">Glisser‑déposer</button>
+          <button class="toggle" id="tab-select">Menus déroulants</button>
+          <button class="soft" id="btn-random">Mélanger</button>
+          <button class="soft" id="btn-reset">Réinitialiser</button>
+          <button class="primary" id="btn-score">Calculer le score</button>
+        </div>
+      </div>
+      <div class="bd">
+        <!-- Drag mode -->
+        <div id="dragMode">
+          <div class="hint">Astuce : attrapez la poignée à gauche pour réordonner.</div>
+          <div class="drop-indicator" id="dropTop"></div>
+          <ol id="items" aria-describedby="list-h"></ol>
+          <div class="drop-indicator" id="dropBottom"></div>
+        </div>
+
+        <!-- Select mode -->
+        <div id="selectMode">
+          <div class="hint">Choisissez un rang unique (1 à 15) pour chaque objet. <span class="pill">Tous les rangs doivent être utilisés une seule fois.</span></div>
+          <div id="selectTableWrap"></div>
+          <div class="toolbar" style="margin-top:10px">
+            <button class="soft" id="btn-autofill">Attribuer automatiquement 1→15</button>
+            <button class="soft" id="btn-apply-to-drag">Appliquer aux cartes</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Résultats -->
+    <aside class="card" aria-labelledby="result-h">
+      <div class="hd">
+        <h2 id="result-h">Résultats</h2>
+        <div class="toolbar">
+          <button class="soft" id="btn-copy">Copier le résumé</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="score">
+          <div id="scoreLine" class="big">Aucun calcul effectué.</div>
+          <div class="foot-note">Méthode : somme des écarts absolus entre votre rang et le rang « NASA ». Score minimal = 0 (parfait). Score maximal = 112 (ordre totalement inversé). Pourcentage = <span class="pill">(1 – score / 112) × 100</span>.</div>
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.1);margin:12px 0">
+        <div id="tableWrap"></div>
+        <details style="margin-top:8px">
+          <summary>Voir le classement « NASA »</summary>
+          <ol id="nasaList"></ol>
+        </details>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    // --- Données ---
+    const ITEMS = [
+      "Deux réservoirs d’oxygène (~45 kg chacun)",
+      "25 litres d’eau",
+      "Carte céleste des constellations lunaires",
+      "Aliments concentrés",
+      "Émetteur‑récepteur FM (alimentation solaire)",
+      "Corde en nylon (15 m)",
+      "Trousse médicale avec seringue",
+      "Parachute en soie",
+      "Canot de sauvetage auto‑gonflable",
+      "Fusées de signalisation",
+      "Deux pistolets calibre .45",
+      "Caisse de lait en poudre",
+      "Chauffage portatif à énergie solaire",
+      "Boussole magnétique",
+      "Boîte d’allumettes"
+    ];
+
+    // Classement « NASA » (1 = priorité maximale)
+    const NASA_RANK = {
+      "Deux réservoirs d’oxygène (~45 kg chacun)":1,
+      "25 litres d’eau":2,
+      "Carte céleste des constellations lunaires":3,
+      "Aliments concentrés":4,
+      "Émetteur‑récepteur FM (alimentation solaire)":5,
+      "Corde en nylon (15 m)":6,
+      "Trousse médicale avec seringue":7,
+      "Parachute en soie":8,
+      "Canot de sauvetage auto‑gonflable":9,
+      "Fusées de signalisation":10,
+      "Deux pistolets calibre .45":11,
+      "Caisse de lait en poudre":12,
+      "Chauffage portatif à énergie solaire":13,
+      "Boussole magnétique":14,
+      "Boîte d’allumettes":15
+    };
+
+    const MAX_SCORE = 112; // pour 15 objets (ordre totalement inversé)
+
+    // --- DOM refs ---
+    const dragContainer = document.getElementById('dragMode');
+    const selectContainer = document.getElementById('selectMode');
+    const list = document.getElementById('items');
+    const dropTop = document.getElementById('dropTop');
+    const dropBottom = document.getElementById('dropBottom');
+    const btnScore = document.getElementById('btn-score');
+    const btnReset = document.getElementById('btn-reset');
+    const btnRandom = document.getElementById('btn-random');
+    const btnCopy = document.getElementById('btn-copy');
+    const scoreLine = document.getElementById('scoreLine');
+    const tableWrap = document.getElementById('tableWrap');
+    const nasaList = document.getElementById('nasaList');
+
+    const tabDrag = document.getElementById('tab-drag');
+    const tabSelect = document.getElementById('tab-select');
+
+    const selectTableWrap = document.getElementById('selectTableWrap');
+    const btnApplyToDrag = document.getElementById('btn-apply-to-drag');
+    const btnAutofill = document.getElementById('btn-autofill');
+
+    let MODE = 'drag';
+
+    // --- Helpers ---
+    const $ = (sel, root=document) => root.querySelector(sel);
+    function createRow(text){
+      const li = document.createElement('li');
+      li.className = 'row';
+      li.draggable = true;
+      li.setAttribute('role','listitem');
+      li.innerHTML = `
+        <div class="grab" aria-label="Saisir pour déplacer" title="Glisser pour classer" draggable="true">≡</div>
+        <div class="label">${text}</div>
+        <div class="rank-badge" data-rank>—</div>
+      `;
+      return li;
+    }
+
+    function renderList(items){
+      list.innerHTML = '';
+      items.forEach((txt)=>list.appendChild(createRow(txt)));
+      updateBadges();
+    }
+
+    function updateBadges(){
+      [...list.children].forEach((li, idx)=>{
+        $('[data-rank]', li).textContent = idx+1;
+      });
+    }
+
+    function renderSelectTable(){
+      const table = document.createElement('table');
+      table.innerHTML = `
+        <thead><tr><th>Objet</th><th>Rang (1–15)</th></tr></thead>
+        <tbody></tbody>
+      `;
+      const tb = table.querySelector('tbody');
+      ITEMS.forEach((label, i)=>{
+        const tr = document.createElement('tr');
+        const sel = document.createElement('select');
+        sel.className = 'rank';
+        sel.setAttribute('data-item', label);
+        for(let r=1;r<=15;r++){
+          const opt = document.createElement('option');
+          opt.value=r; opt.textContent=r;
+          if(r===i+1) opt.selected = true; // pré-remplissage 1→15
+          sel.appendChild(opt);
+        }
+        tr.innerHTML = `<td>${label}</td>`;
+        const td = document.createElement('td');
+        td.appendChild(sel); tr.appendChild(td);
+        tb.appendChild(tr);
+      });
+      selectTableWrap.innerHTML='';
+      selectTableWrap.appendChild(table);
+    }
+
+    function getOrderFromDrag(){
+      return [...list.children].map(li=>li.querySelector('.label').textContent);
+    }
+
+    function getOrderFromSelect(){
+      const sels = [...selectTableWrap.querySelectorAll('select.rank')];
+      const ranks = sels.map(s=>Number(s.value));
+      // Validation unicité 1..15
+      const set = new Set(ranks);
+      const ok = set.size===15 && Math.min(...ranks)===1 && Math.max(...ranks)===15;
+      if(!ok){
+        throw new Error('Chaque rang 1→15 doit être utilisé exactement une fois.');
+      }
+      // Construire ordre par rang croissant
+      const pairs = sels.map(s=>({label:s.getAttribute('data-item'), rank:Number(s.value)}));
+      pairs.sort((a,b)=>a.rank-b.rank);
+      return pairs.map(p=>p.label);
+    }
+
+    function scoreOrder(order){
+      const rows = order.map((label, idx)=>{
+        const your = idx+1;
+        const nasa = NASA_RANK[label];
+        const diff = Math.abs(your - nasa);
+        return {label, your, nasa, diff};
+      });
+      const total = rows.reduce((s,r)=>s+r.diff,0);
+      const percent = Math.max(0, Math.min(100, Math.round((1 - total / MAX_SCORE)*100)));
+      return {rows, total, percent};
+    }
+
+    // Drag & drop logique
+    let dragEl = null;
+    list.addEventListener('dragstart', (e)=>{
+      dragEl = e.target.closest('.row');
+      if(!dragEl) return;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragEl.querySelector('.label').textContent);
+      setTimeout(()=> dragEl.style.opacity = .5, 0);
+    });
+    list.addEventListener('dragend', ()=>{
+      if(dragEl){ dragEl.style.opacity = 1; dragEl=null; }
+      dropTop.classList.remove('active');
+      dropBottom.classList.remove('active');
+    });
+
+    function getDragAfterElement(container, y){
+      const els = [...container.querySelectorAll('.row:not(.dragging)')];
+      return els.reduce((closest, child)=>{
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height/2;
+        if(offset < 0 && offset > closest.offset){
+          return {offset, element: child}
+        } else {
+          return closest;
+        }
+      }, {offset: Number.NEGATIVE_INFINITY}).element;
+    }
+
+    list.addEventListener('dragover', (e)=>{
+      e.preventDefault();
+      const afterEl = getDragAfterElement(list, e.clientY);
+      if(afterEl == null){
+        list.appendChild(dragEl);
+        dropBottom.classList.add('active');
+        dropTop.classList.remove('active');
+      } else {
+        list.insertBefore(dragEl, afterEl);
+        dropTop.classList.add('active');
+        dropBottom.classList.remove('active');
+      }
+      updateBadges();
+    });
+
+    // Onglets / modes
+    function setMode(m){
+      MODE = m;
+      if(m==='drag'){
+        dragContainer.style.display='block';
+        selectContainer.style.display='none';
+        tabDrag.classList.add('active');
+        tabSelect.classList.remove('active');
+      } else {
+        dragContainer.style.display='none';
+        selectContainer.style.display='block';
+        tabSelect.classList.add('active');
+        tabDrag.classList.remove('active');
+      }
+    }
+
+    tabDrag.addEventListener('click', ()=> setMode('drag'));
+    tabSelect.addEventListener('click', ()=> setMode('select'));
+
+    // Boutons généraux
+    btnReset.addEventListener('click', ()=>{
+      renderList(ITEMS);
+      renderSelectTable();
+      scoreLine.textContent = 'Classement réinitialisé. Cliquez « Calculer le score ».';
+      tableWrap.innerHTML = '';
+    });
+
+    btnRandom.addEventListener('click', ()=>{
+      if(MODE==='drag'){
+        const arr = [...ITEMS];
+        for(let i=arr.length-1;i>0;i--){
+          const j = Math.floor(Math.random()*(i+1));
+          [arr[i],arr[j]]=[arr[j],arr[i]];
+        }
+        renderList(arr);
+        scoreLine.textContent = 'Liste mélangée (mode glisser‑déposer).';
+      } else {
+        // assigner au hasard des rangs uniques 1..15
+        const ranks = [...Array(15)].map((_,i)=>i+1);
+        for(let i=ranks.length-1;i>0;i--){
+          const j = Math.floor(Math.random()*(i+1));
+          [ranks[i],ranks[j]]=[ranks[j],ranks[i]];
+        }
+        const sels = [...selectTableWrap.querySelectorAll('select.rank')];
+        sels.forEach((s,i)=> s.value = ranks[i]);
+        scoreLine.textContent = 'Rangs distribués au hasard (mode menus).';
+      }
+      tableWrap.innerHTML = '';
+    });
+
+    btnScore.addEventListener('click', ()=>{
+      try{
+        const order = (MODE==='drag') ? getOrderFromDrag() : getOrderFromSelect();
+        const {rows, total, percent} = scoreOrder(order);
+        let tone = 'ok', msg = 'Excellent !';
+        if(percent < 70) { tone='mid'; msg='Correct, mais améliorable.'; }
+        if(percent < 40) { tone='ko'; msg='Assez éloigné du classement NASA.'; }
+        scoreLine.innerHTML = `Score total : <strong>${total}</strong> / ${MAX_SCORE} · <strong class="${tone}">${percent}%</strong> — ${msg}`;
+
+        // Tableau détaillé
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <thead><tr><th>#</th><th>Objet</th><th>Votre rang</th><th>Rang NASA</th><th>Écart</th></tr></thead>
+          <tbody></tbody>
+        `;
+        const tb = table.querySelector('tbody');
+        rows.forEach((r,i)=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${i+1}</td>
+            <td>${r.label}</td>
+            <td>${r.your}</td>
+            <td>${r.nasa}</td>
+            <td class="diff ${r.diff===0?'good': (r.diff>=5?'bad':'')}">${r.diff}</td>
+          `;
+          tb.appendChild(tr);
+        });
+        const trTotal = document.createElement('tr');
+        trTotal.innerHTML = `<td colspan="4" style="text-align:right;font-weight:700">Total</td><td style="font-weight:800">${total}</td>`;
+        tb.appendChild(trTotal);
+
+        tableWrap.innerHTML='';
+        tableWrap.appendChild(table);
+      }catch(err){
+        scoreLine.innerHTML = `<span class="ko">${err.message}</span>`;
+      }
+    });
+
+    btnCopy.addEventListener('click', async ()=>{
+      let order;
+      try{
+        order = (MODE==='drag') ? getOrderFromDrag() : getOrderFromSelect();
+      }catch(err){
+        scoreLine.textContent = 'Impossible de copier : vérifiez les rangs (1→15, uniques).';
+        return;
+      }
+      const yourRanks = order.map((label, idx)=>`${idx+1}. ${label}`).join('\n');
+      const nasaRanks = ITEMS.slice().sort((a,b)=>NASA_RANK[a]-NASA_RANK[b]).map((l,i)=>`${i+1}. ${l}`).join('\n');
+
+      const total = order.reduce((sum, label, idx)=> sum + Math.abs((idx+1) - NASA_RANK[label]), 0);
+      const percent = Math.max(0, Math.min(100, Math.round((1 - total / MAX_SCORE)*100)));
+
+      const text = `Test NASA – Survivre sur la Lune\nMode: ${MODE==='drag'?'glisser-déposer':'menus déroulants'}\n\nMon classement :\n${yourRanks}\n\nScore : ${total} / ${MAX_SCORE} — ${percent}%\n\nClassement NASA :\n${nasaRanks}`;
+      try{
+        await navigator.clipboard.writeText(text);
+        scoreLine.textContent = 'Résumé copié dans le presse‑papiers ✅';
+      }catch{
+        scoreLine.textContent = 'Impossible de copier automatiquement. Sélectionnez et copiez manuellement.';
+      }
+    });
+
+    // Sélecteurs : actions
+    btnApplyToDrag.addEventListener('click', ()=>{
+      try{
+        const order = getOrderFromSelect();
+        renderList(order);
+        setMode('drag');
+        scoreLine.textContent = 'Ordre appliqué aux cartes. Vous pouvez encore affiner par glisser‑déposer.';
+        tableWrap.innerHTML = '';
+      }catch(err){
+        scoreLine.innerHTML = `<span class="ko">${err.message}</span>`;
+      }
+    });
+
+    btnAutofill.addEventListener('click', ()=>{
+      const sels = [...selectTableWrap.querySelectorAll('select.rank')];
+      sels.forEach((s,i)=> s.value = i+1);
+      scoreLine.textContent = 'Rangs 1→15 attribués dans l’ordre.';
+    });
+
+    // Rendu du classement NASA dans <details>
+    function renderNasa(){
+      nasaList.innerHTML='';
+      const arr = ITEMS.slice().sort((a,b)=>NASA_RANK[a]-NASA_RANK[b]);
+      arr.forEach((label)=>{
+        const li = document.createElement('li');
+        li.textContent = `${NASA_RANK[label]}. ${label}`;
+        nasaList.appendChild(li);
+      });
+    }
+
+    // Init
+    renderList(ITEMS);
+    renderSelectTable();
+    renderNasa();
+  </script>
+</body>
+</html>
